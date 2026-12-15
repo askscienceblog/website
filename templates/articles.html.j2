@@ -36,7 +36,8 @@ Structured data: the article, with every property Google recommends
 {% for name in authors %}
 {% set person = {"@type": "Person", "name": name} %}
 {% for contributor in contributors if contributor | contributor_name == name %}
-{% set _ = person.update({"affiliation": contributor.affil | map(attribute="inst") | map("organization") | list}) %}
+{% set institutions = contributor.affil | default([]) | map(attribute="inst", default="") | select %}
+{% set _ = person.update({"affiliation": institutions | map("organization") | list or none}) %}
 {% endfor %}
 {% set _ = people.append(person) %}
 {% endfor %}

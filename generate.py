@@ -9,6 +9,7 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 from jinja2 import Environment, FunctionLoader, StrictUndefined
@@ -278,12 +279,23 @@ def pandoc_inline(value) -> Markup:
 
 
 def json_ld(data: Any) -> Markup:
-    # JSON for a <script type="application/ld+json"> block: escape <, > and & so text such as "</script>" in a
-    # title can't end the block early (JSON readers decode < etc. back to the same characters)
-    text = json.dumps(data, ensure_ascii=False, indent=2)
+    # JSON for a <script type="application/ld+json"> block. Properties without a value (None) are left out, and
+    # <, > and & are written as JSON unicode escapes, so text such as "</script>" in a title can't end the block early
+    def prune(value):
+        if isinstance(value, Mapping):
+            return {k: prune(v) for k, v in value.items() if v is not None}
+        if isinstance(value, list):
+            return [prune(v) for v in value if v is not None]
+        return value
+
+    text = json.dumps(prune(data), ensure_ascii=False, indent=2)
     return Markup(
         text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     )
+
+
+def organization(name: str) -> dict:
+    return {"@type": "Organization", "name": name}
 
 
 def contributor_name(person: Mapping) -> str:
@@ -306,7 +318,7 @@ def contributor_name(person: Mapping) -> str:
 
 
 def figure_urls(markdown: str) -> list[str]:
-    # the address of each image, ![caption](address), in order; captions can hold brackets of their own
+    # the full address of each image, ![caption](address), in order; captions can hold brackets of their own
     # (citations such as [@1]), so the closing bracket is found by counting
     urls = []
     start = markdown.find("![")
@@ -324,7 +336,7 @@ def figure_urls(markdown: str) -> list[str]:
             i += 1
         link = re.match(r"\(\s*<?([^\s)>]+)", markdown[i + 1 :])
         if link:
-            urls.append(link.group(1))
+            urls.append(urljoin(SITE_URL, link.group(1)))
         start = markdown.find("![", i + 1)
     return urls
 
@@ -402,6 +414,7 @@ env.filters["cmd_later"] = cmd
 env.filters["json_escape"] = json_escape
 env.filters["json_ld"] = json_ld
 env.filters["contributor_name"] = contributor_name
+env.filters["organization"] = organization
 env.filters["figure_urls"] = figure_urls
 
 
