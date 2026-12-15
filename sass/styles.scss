@@ -565,7 +565,7 @@ a.button:focus {
         justify-content: start;
         flex-grow: 0;
         min-width: 0;
-        max-width: 100%;
+        max-width: $text-max-width;
 
         max-height: 80vh;
         overflow: auto;
@@ -582,7 +582,9 @@ a.button:focus {
         li {
             list-style: none;
             line-height: 1.5;
+            margin: 4px 0;
         }
+
 
         a {
             text-decoration: none;
