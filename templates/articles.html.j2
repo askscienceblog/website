@@ -10,10 +10,14 @@
 }
 #}
 
+{% block meta_author %}<meta name="author" content="{{authors | join(', ')}}" />{% endblock %}
+
 {% block head %}
 {{super()}}
-<title>{{title | pandoc(["-f", "markdown", "-t", "plain"])}} ∈ AYRJ</title>
-<meta name="description" content='{{abstract| pandoc(["-f", "markdown", "-t", "plain"])}}' />
+{# --wrap=none: pandoc's plain output otherwise breaks lines at 72 characters, which ends up inside the title;
+search engines show about 155 characters of a description, so the abstract is cut at a word boundary #}
+<title>{{title | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim}} ∈ AYRJ</title>
+<meta name="description" content="{{abstract | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim | truncate(155, end="…", leeway=0)}}" />
 <script src="/articles.js" defer></script>
 {%endblock%}
 

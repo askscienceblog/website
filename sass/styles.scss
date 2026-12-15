@@ -70,6 +70,11 @@ h2 {
     margin: 0 0 0.5rlh 0;
 }
 
+// an h1 that looks like an h2 (the articles page's heading)
+h1.as-h2 {
+    @include fonts.serif(math.pow($font-series, 3)*1rem, 600, normal);
+}
+
 h3 {
     @include fonts.serif(math.pow($font-series, 2)*1rem, 500, normal);
     margin: 0 0 0.5rlh 0;
@@ -289,6 +294,8 @@ ul.article-list {
     h3 {
         margin: 0;
         margin-bottom: 4px;
+        // the title used to sit in a <p> with this line height; it is now inline in the heading
+        line-height: normal;
 
         p {
             margin: 0;

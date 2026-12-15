@@ -6,9 +6,16 @@
     }
 
     window.initMap = initMap;
+
+    // loaded from here rather than the page, so initMap exists before the callback fires (this script is deferred)
+    const maps = document.createElement("script");
+    maps.src = "https://maps.googleapis.com/maps/api/js?key=AIzaSyCyhxAMDKMoTpVlevfrb6czmXwkcS4K0kQ&loading=async&callback=initMap";
+    maps.async = true;
+    document.head.appendChild(maps);
     let globeSpin = false;
 
     document.addEventListener("scroll", () => {
+        if (!map) return; // the 3D map has not loaded yet
         const scr = Math.max(0.0, window.scrollY) / 200;
 
         if (scr <= 1.0) {

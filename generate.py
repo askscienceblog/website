@@ -268,6 +268,15 @@ def pandoc(
     return Markup(res.stdout)
 
 
+def pandoc_inline(value) -> Markup:
+    # one line of Markdown (e.g. a title) as inline HTML: pandoc wraps a paragraph in <p>, which is not
+    # allowed inside a heading
+    html = str(pandoc(value, ("-f", "markdown", "-t", "html5", "--wrap=none"))).strip()
+    if html.startswith("<p>") and html.endswith("</p>") and html.count("<p>") == 1:
+        html = html.removeprefix("<p>").removesuffix("</p>")
+    return Markup(html)
+
+
 def load_json(filepath: str | os.PathLike) -> Any:
     with open(filepath, "r", encoding="utf-8") as file:
         data = json.load(file)
@@ -331,6 +340,7 @@ def json_escape(js: Any):
 
 
 env.filters["pandoc"] = pandoc
+env.filters["pandoc_inline"] = pandoc_inline
 env.filters["load_json"] = load_json
 env.filters["load_page"] = load_page
 env.filters["slugify"] = partial(slugify, stopwords=STOPWORDS)

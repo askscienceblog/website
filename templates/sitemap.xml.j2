@@ -9,33 +9,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{# search engines ignore <priority>; every <loc> must be percent-encoded (file names can hold characters such as ’) #}
 <url>
   <loc>https://ayrj.org/</loc>
-  <priority>1.0</priority>
 </url>
 <url>
   <loc>https://ayrj.org/articles/</loc>
-  <priority>1.0</priority>
 </url>
 <url>
   <loc>https://ayrj.org/about</loc>
-  <priority>1.0</priority>
 </url>
 <url>
   <loc>https://ayrj.org/shro/</loc>
-  <priority>1.0</priority>
 </url>
 <url>
   <loc>https://ayrj.org/policy/</loc>
-  <priority>1.0</priority>
 </url>
 {%for article in articles.values()%}
 <url>
-    <loc>https://ayrj.org/articles/{{article.file_name | page_slug}}</loc>
+    <loc>https://ayrj.org/articles/{{article.file_name | page_slug | urlencode}}</loc>
     <lastmod>{{article.modified}}</lastmod>
 </url>
 <url>
-    <loc>https://ayrj.org/static/{{article.file_name}}.pdf</loc>
+    <loc>https://ayrj.org/static/{{article.file_name | urlencode}}.pdf</loc>
     <lastmod>{{article.modified}}</lastmod>
 </url>
 {%endfor%}

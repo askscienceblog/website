@@ -5,14 +5,15 @@
 {
 "read_from": "page_vars/list",
 "write_to": ["articles"],
-"file_extension": ".html"
+"file_extension": ".html",
+"variables": [{"namespace":"articles","path":"page_vars/articles"}]
 }
 #}
 
 {% block head %}
 {{super()}}
 <title>Articles ∈ ASEAN Young Researchers’ Journal</title>
-<meta name="description" content="List of published articles" />
+<meta name="description" content="Browse and search research articles and preprints by students, published open access by ASEAN Young Researchers’ Journal." />
 <link rel="prefetch" href="/search-index.json" />
 <script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.min.js"></script>
 <script src="/search.js" defer></script>
@@ -23,14 +24,20 @@
 <main>
     <section>
         <div>
-            <h2>Search</h2>
+            {# the page's one h1, styled at h2 size (sass: h1.as-h2) #}
+            <h1 class="as-h2">Search Articles</h1>
             <div id="search-bar">
                 <input class="sans" id="search-q" type="text" placeholder="Search for...">
             </div>
         </div>
     </section>
     <section>
+        {# the same cards, in the same order, as search.js shows before anything is typed: the links are then in the
+        page itself for search engines and for visitors without JavaScript; search.js replaces them #}
         <ul class="article-list">
+            {%for article in articles.values()%}
+            <li>{{components.card(article)}}</li>
+            {%endfor%}
         </ul>
     </section>
 </main>

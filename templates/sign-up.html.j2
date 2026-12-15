@@ -7,6 +7,18 @@
 #}
 
 <!DOCTYPE html>
-<script>
-    window.location.href = "https://ayrj.org/shro/"
-</script>
+<html lang="en-SG">
+<head>
+    <meta charset="utf-8" />
+    {# this old address only forwards to the SHRO page: Google treats an instant meta refresh as a permanent redirect; noindex keeps this address itself out of results #}
+    <title>Science and Humanities Research Olympiad ∈ AYRJ</title>
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="0; url=https://ayrj.org/shro/">
+    <script>
+        window.location.replace("https://ayrj.org/shro/")
+    </script>
+</head>
+<body>
+    <p><a href="https://ayrj.org/shro/">Continue to the SHRO page</a></p>
+</body>
+</html>
