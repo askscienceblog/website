@@ -17,6 +17,37 @@
 {# deferred so it doesn't block rendering; it loads the Google Maps script itself, after defining its callback #}
 <script src="/index.js" defer></script>
 
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebSite",
+            "@id": "https://ayrj.org/#site",
+            "name": "ASEAN Young Researchers’ Journal",
+            "alternateName": "AYRJ",
+            "url": "https://ayrj.org/",
+            "publisher": { "@id": "https://ayrj.org/#org" }
+        },
+        {
+            "@type": "Organization",
+            "@id": "https://ayrj.org/#org",
+            "name": "ASEAN Young Researchers’ Journal",
+            "alternateName": "AYRJ",
+            "url": "https://ayrj.org/",
+            "logo": "https://ayrj.org/static/logo.svg",
+            "description": "ASEAN Young Researchers’ Journal is a student-led academic journal dedicated to publishing research by students of any age and all backgrounds. Based in Singapore, we are proudly open to the world.",
+            "address": { "@type": "PostalAddress", "addressCountry": "SG" },
+            "contactPoint": {
+                "@type": "ContactPoint",
+                "contactType": "general enquiries",
+                "email": "contact_us@ayrj.org"
+            }
+        }
+    ]
+}
+</script>
+
 <title>ASEAN Young Researchers’ Journal (AYRJ) ∈ Student Research Journal</title>
 <meta name="description"
     content="ASEAN Young Researchers’ Journal is a student-led academic journal dedicated to publishing research by students of any age and all backgrounds. Based in Singapore, we are proudly open to the world.">

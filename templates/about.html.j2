@@ -12,6 +12,19 @@
 {{super()}}
 <title>About Us ∈ ASEAN Young Researchers’ Journal</title>
 <meta name="description" content="About ASEAN Young Researchers' Journal and the team behind it." />
+
+{# the organisation itself is described on the home page; this page only points to it by its @id #}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": "https://ayrj.org/about#page",
+    "url": "https://ayrj.org/about",
+    "name": "About Us",
+    "isPartOf": { "@id": "https://ayrj.org/#site" },
+    "mainEntity": { "@id": "https://ayrj.org/#org" }
+}
+</script>
 {%endblock%}
 
 {%block main%}

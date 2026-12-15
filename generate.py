@@ -277,6 +277,58 @@ def pandoc_inline(value) -> Markup:
     return Markup(html)
 
 
+def json_ld(data: Any) -> Markup:
+    # JSON for a <script type="application/ld+json"> block: escape <, > and & so text such as "</script>" in a
+    # title can't end the block early (JSON readers decode < etc. back to the same characters)
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    return Markup(
+        text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    )
+
+
+def contributor_name(person: Mapping) -> str:
+    # the same name the CMS writes to the article's "authors" field (authorsToMD in ayrj-cms/src/backend.js)
+    given, surname, suffix = (
+        person.get("given_name", ""),
+        person.get("surname", ""),
+        person.get("suffix", ""),
+    )
+    match person.get("name_style"):
+        case "eastern":
+            parts = (surname, given, suffix)
+        case "western" | "islensk":
+            parts = (given, surname, suffix)
+        case "given-only":
+            parts = (given, suffix)
+        case _:
+            return ""
+    return " ".join(" ".join(parts).split())
+
+
+def figure_urls(markdown: str) -> list[str]:
+    # the address of each image, ![caption](address), in order; captions can hold brackets of their own
+    # (citations such as [@1]), so the closing bracket is found by counting
+    urls = []
+    start = markdown.find("![")
+    while start != -1:
+        depth, i = 0, start + 1
+        while i < len(markdown):
+            if markdown[i] == "\\":
+                i += 1
+            elif markdown[i] == "[":
+                depth += 1
+            elif markdown[i] == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        link = re.match(r"\(\s*<?([^\s)>]+)", markdown[i + 1 :])
+        if link:
+            urls.append(link.group(1))
+        start = markdown.find("![", i + 1)
+    return urls
+
+
 def load_json(filepath: str | os.PathLike) -> Any:
     with open(filepath, "r", encoding="utf-8") as file:
         data = json.load(file)
@@ -348,6 +400,9 @@ env.filters["page_slug"] = page_slug
 env.filters["parse_iso_date"] = parse_iso_date_string
 env.filters["cmd_later"] = cmd
 env.filters["json_escape"] = json_escape
+env.filters["json_ld"] = json_ld
+env.filters["contributor_name"] = contributor_name
+env.filters["figure_urls"] = figure_urls
 
 
 def censor_addresses(html: str) -> str:

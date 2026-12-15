@@ -19,6 +19,65 @@ search engines show about 155 characters of a description, so the abstract is cu
 <title>{{title | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim}} ∈ AYRJ</title>
 <meta name="description" content="{{abstract | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim | truncate(155, end="…", leeway=0)}}" />
 <script src="/articles.js" defer></script>
+{#
+Article structured data, with every property Google recommends for articles
+(https://developers.google.com/search/docs/appearance/structured-data/article): author (one Person each), headline,
+datePublished, dateModified and image; plus schema.org properties that describe a journal article. The organisation
+and the website are described in full on the home page (home.html.j2): the @ids here must match those.
+#}
+{% set plain = ["-f", "markdown", "-t", "plain", "--wrap=none"] %}
+{% set ld_authors = [] %}
+{% for name in authors %}
+{% set author = {"@type": "Person", "name": name} %}
+{# each author's institutions, from the contributor the CMS made this name from #}
+{% set affiliations = [] %}
+{% for person in contributors if person | contributor_name == name %}
+{% for affil in person.affil | default([]) if affil.inst %}
+{% set _ = affiliations.append({"@type": "Organization", "name": affil.inst}) %}
+{% endfor %}
+{% endfor %}
+{% if affiliations %}{% set _ = author.update({"affiliation": affiliations}) %}{% endif %}
+{% set _ = ld_authors.append(author) %}
+{% endfor %}
+{% set figures = markdown | figure_urls %}
+{% set ld = {
+"@context": "https://schema.org",
+"@type": ["Article", "ScholarlyArticle"],
+"@id": page_url ~ "#article",
+"url": page_url,
+"mainEntityOfPage": page_url,
+"headline": title | pandoc(plain) | trim,
+"abstract": abstract | pandoc(plain) | trim,
+"author": ld_authors,
+"datePublished": modified,
+"dateModified": modified,
+"inLanguage": "en",
+"creativeWorkStatus": "Published" if article_type else "Preprint",
+"isAccessibleForFree": true,
+"license": "https://creativecommons.org/licenses/by/4.0/",
+"encoding": {
+"@type": "MediaObject",
+"contentUrl": "https://ayrj.org/static/" ~ (file_name | urlencode) ~ ".pdf",
+"encodingFormat": "application/pdf"
+},
+"isPartOf": {"@id": "https://ayrj.org/#site"},
+"publisher": {
+"@type": "Organization",
+"@id": "https://ayrj.org/#org",
+"name": "ASEAN Young Researchers’ Journal",
+"url": "https://ayrj.org/",
+"logo": "https://ayrj.org/static/logo.svg"
+}
+} %}
+{# the CMS stamps an article with the time of each save and keeps no separate publication date, so both dates are
+the last save: the date the page itself shows ("Preprint Uploaded" / "Published") #}
+{% if figures %}
+{# the first figure; figures are written as /static/… addresses #}
+{% set _ = ld.update({"image": [("https://ayrj.org" ~ figures[0]) if figures[0].startswith("/") else figures[0]]}) %}
+{% endif %}
+<script type="application/ld+json">
+{{ ld | json_ld }}
+</script>
 {%endblock%}
 
 {% block main %}
