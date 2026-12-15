@@ -12,71 +12,77 @@
 
 {% block meta_author %}<meta name="author" content="{{authors | join(', ')}}" />{% endblock %}
 
+{# --wrap=none: pandoc's plain output otherwise breaks lines at 72 characters #}
+{% set plain = ["-f", "markdown", "-t", "plain", "--wrap=none"] %}
+{% set plain_title = title | pandoc(plain) | trim %}
+{% set plain_abstract = abstract | pandoc(plain) | trim %}
+
 {% block head %}
 {{super()}}
-{# --wrap=none: pandoc's plain output otherwise breaks lines at 72 characters, which ends up inside the title;
-search engines show about 155 characters of a description, so the abstract is cut at a word boundary #}
-<title>{{title | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim}} ∈ AYRJ</title>
-<meta name="description" content="{{abstract | pandoc(["-f", "markdown", "-t", "plain", "--wrap=none"]) | trim | truncate(155, end="…", leeway=0)}}" />
+<title>{{plain_title}} ∈ AYRJ</title>
+{# search results show about 155 characters #}
+<meta name="description" content="{{plain_abstract | truncate(155, end='…', leeway=0)}}" />
 <script src="/articles.js" defer></script>
+
 {#
-Article structured data, with every property Google recommends for articles
-(https://developers.google.com/search/docs/appearance/structured-data/article): author (one Person each), headline,
-datePublished, dateModified and image; plus schema.org properties that describe a journal article. The organisation
-and the website are described in full on the home page (home.html.j2): the @ids here must match those.
+Structured data: the article, with every property Google recommends
+(https://developers.google.com/search/docs/appearance/structured-data/article), and its breadcrumb trail
+(…/structured-data/breadcrumb). The website and the organisation are described on the home page; the @ids must match.
 #}
-{% set plain = ["-f", "markdown", "-t", "plain", "--wrap=none"] %}
-{% set ld_authors = [] %}
+{% set site = "https://ayrj.org" %}
+
+{# each author with the institutions of the contributor the CMS made their name from #}
+{% set people = [] %}
 {% for name in authors %}
-{% set author = {"@type": "Person", "name": name} %}
-{# each author's institutions, from the contributor the CMS made this name from #}
-{% set affiliations = [] %}
-{% for person in contributors if person | contributor_name == name %}
-{% for affil in person.affil | default([]) if affil.inst %}
-{% set _ = affiliations.append({"@type": "Organization", "name": affil.inst}) %}
+{% set person = {"@type": "Person", "name": name} %}
+{% for contributor in contributors if contributor | contributor_name == name %}
+{% set _ = person.update({"affiliation": contributor.affil | map(attribute="inst") | map("organization") | list}) %}
 {% endfor %}
+{% set _ = people.append(person) %}
 {% endfor %}
-{% if affiliations %}{% set _ = author.update({"affiliation": affiliations}) %}{% endif %}
-{% set _ = ld_authors.append(author) %}
-{% endfor %}
-{% set figures = markdown | figure_urls %}
-{% set ld = {
-"@context": "https://schema.org",
-"@type": ["Article", "ScholarlyArticle"],
-"@id": page_url ~ "#article",
-"url": page_url,
-"mainEntityOfPage": page_url,
-"headline": title | pandoc(plain) | trim,
-"abstract": abstract | pandoc(plain) | trim,
-"author": ld_authors,
-"datePublished": modified,
-"dateModified": modified,
-"inLanguage": "en",
-"creativeWorkStatus": "Published" if article_type else "Preprint",
-"isAccessibleForFree": true,
-"license": "https://creativecommons.org/licenses/by/4.0/",
-"encoding": {
-"@type": "MediaObject",
-"contentUrl": "https://ayrj.org/static/" ~ (file_name | urlencode) ~ ".pdf",
-"encodingFormat": "application/pdf"
-},
-"isPartOf": {"@id": "https://ayrj.org/#site"},
-"publisher": {
-"@type": "Organization",
-"@id": "https://ayrj.org/#org",
-"name": "ASEAN Young Researchers’ Journal",
-"url": "https://ayrj.org/",
-"logo": "https://ayrj.org/static/logo.svg"
-}
+
+{% set article = {
+    "@type": ["Article", "ScholarlyArticle"],
+    "@id": page_url ~ "#article",
+    "url": page_url,
+    "mainEntityOfPage": page_url,
+    "headline": plain_title,
+    "abstract": plain_abstract,
+    "author": people,
+    "datePublished": modified,
+    "dateModified": modified,
+    "image": markdown | figure_urls | first | default(none),
+    "inLanguage": "en",
+    "creativeWorkStatus": "Published" if article_type else "Preprint",
+    "isAccessibleForFree": true,
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "encoding": {
+        "@type": "MediaObject",
+        "contentUrl": site ~ "/static/" ~ file_name | urlencode ~ ".pdf",
+        "encodingFormat": "application/pdf"
+    },
+    "isPartOf": {"@id": site ~ "/#site"},
+    "publisher": {
+        "@type": "Organization",
+        "@id": site ~ "/#org",
+        "name": "ASEAN Young Researchers’ Journal",
+        "url": site ~ "/",
+        "logo": site ~ "/static/logo.svg"
+    }
 } %}
-{# the CMS stamps an article with the time of each save and keeps no separate publication date, so both dates are
-the last save: the date the page itself shows ("Preprint Uploaded" / "Published") #}
-{% if figures %}
-{# the first figure; figures are written as /static/… addresses #}
-{% set _ = ld.update({"image": [("https://ayrj.org" ~ figures[0]) if figures[0].startswith("/") else figures[0]]}) %}
-{% endif %}
+{# the CMS keeps no separate publication date: it stamps each save, which is also the date the page shows #}
+
+{% set breadcrumbs = {
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": site ~ "/"},
+        {"@type": "ListItem", "position": 2, "name": "Articles", "item": site ~ "/articles/"},
+        {"@type": "ListItem", "position": 3, "name": plain_title}
+    ]
+} %}
+
 <script type="application/ld+json">
-{{ ld | json_ld }}
+{{ {"@context": "https://schema.org", "@graph": [article, breadcrumbs]} | json_ld }}
 </script>
 {%endblock%}
 
