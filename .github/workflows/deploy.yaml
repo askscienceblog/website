@@ -14,7 +14,7 @@ on:
 # one deploy at a time, in push order: two runs at once could deploy an older site over a newer one
 concurrency:
   group: deploy-website
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   set-up-context:
@@ -44,9 +44,9 @@ jobs:
         run: echo "$HOME/context/tex/texmf-linux-64/bin" >> $GITHUB_PATH
       - name: Install Pandoc 3.10.1
         run: |
-          curl -L "https://github.com/jgm/pandoc/releases/download/3.10.1/pandoc-3.10.1-linux-amd64.tar.gz" -o "pandoc.tar.gz"
+          curl -L "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-linux-amd64.tar.gz" -o "pandoc.tar.gz"
           tar -xvf pandoc.tar.gz
-          sudo mv -f pandoc-3.10.1/bin/* /usr/local/bin/
+          sudo mv -f pandoc-3.15/bin/* /usr/local/bin/
       - name: Install Dependencies
         run: |
           sudo apt update
