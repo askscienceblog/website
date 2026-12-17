@@ -13,6 +13,8 @@ if [ -f "$1" ]; then
   # point the images at ./static, matching the same references the grep above found
   sed -i -E "s#([[({\"'])/static/#\1./static/#g" main.tex
   pdfname=$(basename "$1" .json)
+  # the article page's slug (generate.py's page_slug): the PDF is named after the page it belongs to
+  pdfslug="${2:-}"
 
   downloaded=""
   download_images() {
@@ -72,24 +74,32 @@ if [ -f "$1" ]; then
       printf '%s\n' "$image_ids"
     } | sha256sum | cut -d' ' -f1
   )
-  # The record "<name>.pdf.build" sits next to the PDF in R2 and holds the fingerprint it was built from and the
-  # PDF's own SHA-256. The PDF is skipped only if the record matches this fingerprint AND the PDF now in R2 has
-  # the recorded hash, so a missing, partial or out-of-order upload, a PDF replaced by hand, or a lost record
-  # always leads to a rebuild. Any failure to read either object also leads to a rebuild.
+  # The PDF goes to R2 as "articles/<page slug>.pdf", which the website serves at /articles/<page slug>.pdf, next
+  # to the article's page /articles/<page slug> (Google Scholar only accepts a citation_pdf_url in the same
+  # directory as the article page). The record "articles/<page slug>.pdf.build" next to it holds the fingerprint
+  # the PDF was built from and the PDF's own SHA-256. The PDF is skipped only if the record matches this
+  # fingerprint AND the PDF now in R2 has the recorded hash, so a missing, partial or out-of-order upload, a PDF
+  # replaced by hand, or a lost record always leads to a rebuild. Any failure to read either object also leads to
+  # a rebuild.
+  if [ -z "$pdfslug" ]; then
+    echo "No page slug given for $1 (pdf.sh <json> <page slug>): not uploading" >&2
+    exit 1
+  fi
+  pdfkey="articles/$pdfslug.pdf"
   rm -f published.pdf published.build
   if [ -n "${FORCE_PDF:-}" ]; then
-    echo "FORCE_PDF is set: rebuilding $pdfname.pdf"
-  elif ! npx wrangler r2 object get "static-assets/$pdfname.pdf.build" --file=published.build --remote > /dev/null 2>&1; then
-    echo "No build record for $pdfname.pdf: building it"
+    echo "FORCE_PDF is set: rebuilding $pdfkey"
+  elif ! npx wrangler r2 object get "static-assets/$pdfkey.build" --file=published.build --remote > /dev/null 2>&1; then
+    echo "No build record for $pdfkey: building it"
   elif [ "$(sed -n -E 's/^inputs ([0-9a-f]{64})$/\1/p' published.build)" != "$fingerprint" ]; then
-    echo "$pdfname.pdf inputs have changed: rebuilding it"
-  elif ! npx wrangler r2 object get "static-assets/$pdfname.pdf" --file=published.pdf --remote > /dev/null 2>&1; then
-    echo "$pdfname.pdf could not be read from R2: rebuilding it"
+    echo "$pdfkey inputs have changed: rebuilding it"
+  elif ! npx wrangler r2 object get "static-assets/$pdfkey" --file=published.pdf --remote > /dev/null 2>&1; then
+    echo "$pdfkey could not be read from R2: rebuilding it"
   elif [ "$(sed -n -E 's/^pdf ([0-9a-f]{64})$/\1/p' published.build)" != "$(sha256sum published.pdf | cut -d' ' -f1)" ]; then
-    echo "$pdfname.pdf in R2 does not match its build record: rebuilding it"
+    echo "$pdfkey in R2 does not match its build record: rebuilding it"
   else
     rm -f published.pdf published.build
-    echo "$pdfname.pdf is unchanged since its last upload: skipped"
+    echo "$pdfkey is unchanged since its last upload: skipped"
     exit 0
   fi
   rm -f published.pdf published.build
@@ -101,9 +111,9 @@ if [ -f "$1" ]; then
   # the PDF goes up first and its record second, so a record is only written once its PDF is in R2
   # (if the record upload fails, the old record no longer matches the new PDF's hash, so the next build rebuilds)
   printf 'inputs %s\npdf %s\n' "$fingerprint" "$(sha256sum main.pdf | cut -d' ' -f1)" > main.build
-  npx wrangler r2 object put "static-assets/$pdfname.pdf" --file=main.pdf --remote
-  npx wrangler r2 object put "static-assets/$pdfname.pdf.build" --file=main.build --remote
-  echo "Uploaded $pdfname.pdf"
+  npx wrangler r2 object put "static-assets/$pdfkey" --file=main.pdf --remote
+  npx wrangler r2 object put "static-assets/$pdfkey.build" --file=main.build --remote
+  echo "Uploaded $pdfkey"
 else
   echo "File: $1 not found" >&2
   exit 1

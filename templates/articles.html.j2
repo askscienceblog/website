@@ -16,31 +16,62 @@
 {% set plain = ["-f", "markdown", "-t", "plain", "--wrap=none"] %}
 {% set plain_title = title | pandoc(plain) | trim %}
 {% set plain_abstract = abstract | pandoc(plain) | trim %}
+{# the page's address is /articles/<slug> #}
+{% set slug = file_name | page_slug %}
 
 {% block head %}
 {{super()}}
 <title>{{plain_title}} ∈ AYRJ</title>
 {# search results show about 155 characters #}
-<meta name="description" content="{{plain_abstract | truncate(155, end='…', leeway=0)}}" />
+<meta name="description" content="{{plain_abstract.split() | join(' ') | truncate(155, end='…', leeway=0)}}" />
 <script src="/articles.js" defer></script>
+
+{% set site = "https://ayrj.org" %}
+{# the PDF is named after this page (/articles/<slug> -> /articles/<slug>.pdf): Google Scholar only accepts a PDF in
+the same directory as the article page. pdf.sh uploads it to R2 as articles/<slug>.pdf, which the worker serves here #}
+{% set pdf_url = site ~ "/articles/" ~ slug ~ ".pdf" %}
+
+{# each author, in the CMS's order, with the contributor the CMS made their name from (if any) #}
+{% set people = [] %}
+{% for name in authors %}
+{% set person = {"name": name, "cited_as": name, "institutions": []} %}
+{% for contributor in contributors if contributor | contributor_name == name %}
+{% set _ = person.update({
+    "cited_as": contributor.given_name if contributor.name_style == "given-only"
+                else contributor.surname ~ ", " ~ contributor.given_name,
+    "institutions": contributor.affil | default([]) | map(attribute="inst", default="") | select | list
+}) %}
+{% endfor %}
+{% set _ = people.append(person) %}
+{% endfor %}
+
+{#
+Google Scholar's tags (Highwire Press, https://scholar.google.com/intl/en/scholar/inclusion.html#indexing): title,
+at least the first author and the publication date are required. Authors one per tag, as "Surname, Given names", each
+followed by their institutions. The date is the last save: the CMS keeps no separate publication date.
+#}
+<meta name="citation_title" content="{{plain_title}}" />
+{% for person in people %}
+<meta name="citation_author" content="{{person.cited_as}}" />
+{% for institution in person.institutions %}
+<meta name="citation_author_institution" content="{{institution}}" />
+{% endfor %}
+{% endfor %}
+<meta name="citation_publication_date" content="{{modified | parse_iso_date('%Y/%m/%d')}}" />
+<meta name="citation_journal_title" content="ASEAN Young Researchers’ Journal" />
+<meta name="citation_journal_abbrev" content="AYRJ" />
+<meta name="citation_publisher" content="ASEAN Young Researchers’ Journal" />
+<meta name="citation_language" content="en" />
+<meta name="citation_abstract" content="{{plain_abstract.split() | join(' ')}}" />
+<meta name="citation_abstract_html_url" content="{{page_url}}" />
+<meta name="citation_fulltext_html_url" content="{{page_url}}" />
+<meta name="citation_pdf_url" content="{{pdf_url}}" />
 
 {#
 Structured data: the article, with every property Google recommends
 (https://developers.google.com/search/docs/appearance/structured-data/article), and its breadcrumb trail
 (…/structured-data/breadcrumb). The website and the organisation are described on the home page; the @ids must match.
 #}
-{% set site = "https://ayrj.org" %}
-
-{# each author with the institutions of the contributor the CMS made their name from #}
-{% set people = [] %}
-{% for name in authors %}
-{% set person = {"@type": "Person", "name": name} %}
-{% for contributor in contributors if contributor | contributor_name == name %}
-{% set institutions = contributor.affil | default([]) | map(attribute="inst", default="") | select %}
-{% set _ = person.update({"affiliation": institutions | map("organization") | list or none}) %}
-{% endfor %}
-{% set _ = people.append(person) %}
-{% endfor %}
 
 {% set article = {
     "@type": ["Article", "ScholarlyArticle"],
@@ -49,7 +80,7 @@ Structured data: the article, with every property Google recommends
     "mainEntityOfPage": page_url,
     "headline": plain_title,
     "abstract": plain_abstract,
-    "author": people,
+    "author": people | map("person") | list,
     "datePublished": modified,
     "dateModified": modified,
     "image": markdown | figure_urls | first | default(none),
@@ -59,7 +90,7 @@ Structured data: the article, with every property Google recommends
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "encoding": {
         "@type": "MediaObject",
-        "contentUrl": site ~ "/static/" ~ file_name | urlencode ~ ".pdf",
+        "contentUrl": pdf_url,
         "encodingFormat": "application/pdf"
     },
     "isPartOf": {"@id": site ~ "/#site"},
@@ -102,8 +133,8 @@ Structured data: the article, with every property Google recommends
     "--template=pandoc.html",
     "--toc",
     "--toc-depth=4",
-    "--metadata=slug:" ~ file_name])}}
+    "--metadata=slug:" ~ slug])}}
 
 </main>
-{{("bash ./pdf.sh "~file_path) | cmd_later}}
+{{("bash ./pdf.sh " ~ file_path ~ " " ~ slug) | cmd_later}}
 {% endblock %}

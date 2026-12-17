@@ -294,8 +294,10 @@ def json_ld(data: Any) -> Markup:
     )
 
 
-def organization(name: str) -> dict:
-    return {"@type": "Organization", "name": name}
+def person(author: Mapping) -> dict:
+    # an article's author (name and institutions, as templates/articles.html.j2 collects them) as schema.org data
+    affiliation = [{"@type": "Organization", "name": name} for name in author["institutions"]]
+    return {"@type": "Person", "name": author["name"], "affiliation": affiliation or None}
 
 
 def contributor_name(person: Mapping) -> str:
@@ -414,7 +416,7 @@ env.filters["cmd_later"] = cmd
 env.filters["json_escape"] = json_escape
 env.filters["json_ld"] = json_ld
 env.filters["contributor_name"] = contributor_name
-env.filters["organization"] = organization
+env.filters["person"] = person
 env.filters["figure_urls"] = figure_urls
 
 
