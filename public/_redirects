@@ -1,0 +1,4 @@
+# addresses that have moved, served by Cloudflare: <old path> <new path> <status>
+# paths must match exactly, so each address is listed with and without a trailing slash
+/publications/522-084-379 /articles/effectiveness-different-mouthwash-agents-herb-extracts-inhibition-streptococcus-mutans-biofilm 301
+/publications/522-084-379/ /articles/effectiveness-different-mouthwash-agents-herb-extracts-inhibition-streptococcus-mutans-biofilm 301
